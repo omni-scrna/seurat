@@ -26,19 +26,15 @@ suppressPackageStartupMessages({
   library(obkit)
 })
 
-# arg parsing
-source("src/common/cli.R")
-p <- arg_parser("PCA module")
-p <- add_base_args(p)                      # --output_dir, --name
-p <- add_stage_args(p, "PCA")  # the stage I/O contract
-# your own method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--solver", type = "character", help = "solver type")
-p <- add_argument(p, "--n_components", type = "integer", help = "number of PCs")
-p <- add_argument(p, "--random_seed", type = "integer", help = "random seed")
-args <- parse_args_outputs(p)                      # argparser, minus --output id=PATH (api 0.8)
+ob <- cli_schema("src/common/schema/PCA.json") |>
+  cli_params(
+    solver       = cli_param("character", choices = c("approximate", "exact")),
+    n_components = "integer",
+    random_seed  = "integer"
+  ) |>
+  cli_outputs("embedding_tsv", "loadings_tsv")
+args <- cli_parse(ob)
 
-if (!(args$solver %in% c("exact", "approximate", "irlba", "random")))
-  stop("Invalid --solver: ", args$solver, " (valid: exact, approximate)")
 
 run_pca <- function(so, X, args) {
   # so: Seurat object with `counts` + `data` layers populated from X.
@@ -78,15 +74,11 @@ run_pca <- function(so, X, args) {
 }
 
 main <- function() {
-  cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
-  for (k in c("output_dir", "name", "normalized_selected_h5",
-              "solver", "n_components", "random_seed")) {
-    cat(sprintf("  %s: %s\n", k, args[[k]]))
-  }
+  print_cmdline()
+  print_args(args)
 
-  dir.create(args$output_dir, showWarnings = FALSE, recursive = TRUE)
-  out_pcas     <- output_path(args, "embedding_tsv", "_pcas.tsv")
-  out_loadings <- output_path(args, "loadings_tsv", "_loadings.tsv")
+  out_pcas     <- args$outputs[["embedding_tsv"]]
+  out_loadings <- args$outputs[["loadings_tsv"]]
   logger_init(dir = dirname(out_pcas))   # obkit-events.jsonl next to the outputs
 
   # attrs are evaluated after the block, so they can use what it created

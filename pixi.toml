@@ -18,7 +18,6 @@ bioconductor-hdf5array = "*"
 "r-data.table" = "*"
 r-magrittr = "*"
 r-yaml = "*"
-r-argparser = "*"   # used by the vendored src/common/cli.R helpers
 bioconductor-glmgampoi = ">=1.22.0,<2"
 # mixhvg (selection_type: mixhvg); CRAN-only, so built into almost-conductor
 r-mixhvg = ">=1.0.1"

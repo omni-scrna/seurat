@@ -15,7 +15,6 @@ dependencies:
 - r-data.table *
 - r-magrittr *
 - r-yaml *
-- r-argparser *
 - bioconductor-glmgampoi >=1.22.0,<2
 - r-mixhvg >=1.0.1
 - bioconductor-scran *
