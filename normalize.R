@@ -21,10 +21,6 @@ p <- add_argument(p, "--flavor", type = "character", help = "Normalization type"
 p <- add_argument(p, "--random_seed", type = "integer", help = "random seed")
 args <- parse_args_outputs(p)                      # argparser, minus --output id=PATH (api 0.8)
 
-# tracking stuff
-source("src/obkit_logger.R")
-source("src/phases.R")
-
 if (!requireNamespace("glmGamPoi", quietly = TRUE)) {
   stop("glmGamPoi is required for SCTransform(method = 'glmGamPoi')")
 }

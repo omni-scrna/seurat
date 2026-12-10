@@ -21,3 +21,4 @@ dependencies:
 - bioconductor-scran *
 - bioconductor-scuttle *
 - bioconductor-singlecellexperiment *
+- r-obkit >=0.2.0,<0.3
