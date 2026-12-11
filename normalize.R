@@ -12,13 +12,13 @@ suppressPackageStartupMessages({
     library(obkit)
 })
 
-ob <- cli_schema("src/common/schema/NORM.json") |>
+args <- cli_schema("src/common/schema/NORM.json") |>
   cli_params(
     flavor      = cli_param("character", choices = c("sctransformv2")),
     random_seed = "integer"
   ) |>
-  cli_outputs("normalized_h5")
-args <- cli_parse(ob)
+  cli_outputs("normalized_h5") |>
+  cli_parse()
 
 # logging
 print_cmdline()

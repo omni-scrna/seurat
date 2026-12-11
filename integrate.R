@@ -16,13 +16,13 @@ suppressPackageStartupMessages({
 })
 
 
-ob <- cli_schema("src/common/schema/INTG8.json") |>
+args <- cli_schema("src/common/schema/INTG8.json") |>
   cli_params(
     method   = cli_param("character", choices = c("rpca")),  # fastmnn: see the commented block in main()
     k_anchor = "integer"
   ) |>
-  cli_outputs("corrected_tsv")
-args <- cli_parse(ob)
+  cli_outputs("corrected_tsv") |>
+  cli_parse()
 
 # from properties input, get batch variable
 props <- yaml::read_yaml(args$properties_info)

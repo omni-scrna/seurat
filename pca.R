@@ -26,14 +26,14 @@ suppressPackageStartupMessages({
   library(obkit)
 })
 
-ob <- cli_schema("src/common/schema/PCA.json") |>
+args <- cli_schema("src/common/schema/PCA.json") |>
   cli_params(
     solver       = cli_param("character", choices = c("approximate", "exact")),
     n_components = "integer",
     random_seed  = "integer"
   ) |>
-  cli_outputs("embedding_tsv", "loadings_tsv")
-args <- cli_parse(ob)
+  cli_outputs("embedding_tsv", "loadings_tsv") |>
+  cli_parse()
 
 
 run_pca <- function(so, X, args) {

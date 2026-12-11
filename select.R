@@ -17,14 +17,14 @@ suppressPackageStartupMessages({
   library(obkit)
 })
 
-ob <- cli_schema("src/common/schema/FEAT.json") |>
+args <- cli_schema("src/common/schema/FEAT.json") |>
   cli_params(
     selection_type  = cli_param("character",
                                 choices = c("seurat_vst", "seurat_vst_batch", "mixhvg")),
     number_selected = "integer"   # number of features to keep
   ) |>
-  cli_outputs("normalized_selected_h5")
-args <- cli_parse(ob)
+  cli_outputs("normalized_selected_h5") |>
+  cli_parse()
 
 
 

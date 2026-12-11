@@ -13,14 +13,14 @@ source("src/read_neighbors.R")
 # flavor_algorithm_id(): map a --flavor name to a Seurat FindClusters algorithm id.
 source("src/flavor.R")
 
-ob <- cli_schema("src/common/schema/CLUST.json") |>
+args <- cli_schema("src/common/schema/CLUST.json") |>
   cli_params(
     flavor      = cli_param("character", choices = names(FLAVOR_ALGORITHMS)),
     resolution  = "numeric",
     random_seed = "integer"
   ) |>
-  cli_outputs("clusters_tsv")
-args <- cli_parse(ob)
+  cli_outputs("clusters_tsv") |>
+  cli_parse()
 
 # logging
 print_cmdline()
