@@ -12,18 +12,17 @@ suppressPackageStartupMessages({
   library(HDF5Array)
   library(data.table)
   library(yaml)
+  library(obkit)
 })
 
 
-# arg parsing
-source("src/common/cli.R")
-p <- arg_parser("INTG8 module")
-p <- add_base_args(p)                      # --output_dir, --name
-p <- add_stage_args(p, "INTG8")  # the stage I/O contract
-# your own method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--method", type = "character", help = "number of PCs")
-p <- add_argument(p, "--k_anchor", type = "integer", help = "number of PCs")
-args <- parse_args(p)                      # argparser's own parser
+args <- cli_schema("src/common/schema/INTG8.json") |>
+  cli_params(
+    method   = cli_param("character", choices = c("rpca")),  # fastmnn: see the commented block in main()
+    k_anchor = "integer"
+  ) |>
+  cli_outputs("corrected_tsv") |>
+  cli_parse()
 
 # from properties input, get batch variable
 props <- yaml::read_yaml(args$properties_info)
@@ -33,16 +32,11 @@ if (is.null(props$batch_var) || props$batch_var == "") {
 args$batch_variable <- props$batch_var
 
 # logging
-cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
-cat(sprintf("LOG: command line args\n----------------------------------\n"))
-for (i in 1:length(args))
-  cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
-cat(sprintf("----------------------------------\n"))
+print_cmdline()
+print_args(args)
 
 
 main <- function() {
-  dir.create(args$output_dir, showWarnings = FALSE, recursive = TRUE)
-
   batch_var <- args$batch_variable
   cat(sprintf("  batch_variable: %s\n", batch_var))
 
@@ -151,7 +145,7 @@ main <- function() {
   colnames(corrected) <- paste0("corrected_dim", seq_len(ncol(corrected)))
 
   # write output
-  out <- file.path(args$output_dir, paste0(args$name, "_corrected.tsv"))
+  out <- args$outputs[["corrected_tsv"]]
   fwrite(data.table(cell_id = rownames(corrected), corrected), out,
          sep = "\t", quote = FALSE, row.names = FALSE)
   cat(sprintf("  wrote: %s\n", out))

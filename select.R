@@ -14,17 +14,17 @@ suppressPackageStartupMessages({
   library(data.table)
   library(HDF5Array)
   library(yaml)
+  library(obkit)
 })
 
-# arg parsing
-source("src/common/cli.R")
-p <- arg_parser("FEAT module")
-p <- add_base_args(p)                    # --output_dir, --name
-p <- add_stage_args(p, "FEAT")     # the stage I/O contract
-# your own method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--selection_type", type = "character", help = "type of feature selection")
-p <- add_argument(p, "--number_selected", type = "integer", help = "number of PCs")
-args <- parse_args(p)                    # argparser's own parser
+args <- cli_schema("src/common/schema/FEAT.json") |>
+  cli_params(
+    selection_type  = cli_param("character",
+                                choices = c("seurat_vst", "seurat_vst_batch", "mixhvg")),
+    number_selected = "integer"   # number of features to keep
+  ) |>
+  cli_outputs("normalized_selected_h5") |>
+  cli_parse()
 
 
 
@@ -36,12 +36,8 @@ if (is.null(props$batch_var) || props$batch_var == "") {
 args$batch_variable <- props$batch_var
 
 # logging
-cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
-cat(sprintf("LOG: command line args\n----------------------------------\n"))
-for (i in 1:length(args)) {
-  cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
-}
-cat(sprintf("----------------------------------\n"))
+print_cmdline()
+print_args(args)
 
 
 run_select <- function(args, norm_features) {
@@ -82,8 +78,6 @@ run_select <- function(args, norm_features) {
 }
 
 main <- function() {
-  dir.create(args$output_dir, showWarnings = FALSE, recursive = TRUE)
-
   m <- TENxMatrix(args$normalized_h5, group = "matrix")
   m <- as(m, "dgCMatrix")
 
@@ -95,7 +89,7 @@ main <- function() {
                  length(missing_feats), paste(head(missing_feats, 5), collapse = ", ")))
   }
 
-  out <- file.path(args$output_dir, paste0(args$name, "_normalized_selected.h5"))
+  out <- args$outputs[["normalized_selected_h5"]]
   cat("output_file:", out, "\n")
   m <- m[sel_feats,]
   stopifnot(all(rowVars(m)>1e-10))  # assertion that all features written have non-zero variance

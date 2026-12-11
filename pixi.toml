@@ -10,22 +10,21 @@ export-env = "pixi workspace export conda-environment --name $(basename $(git re
 
 [dependencies]
 r-base = ">=4.5"
-r-seurat = ">=5.0.0"
+r-seurat = ">=6"
+r-leidenbase = "*"  # Suggests since Seurat 6; FindClusters leiden needs it
 bioconductor-anndatar = "*"
 bioconductor-rhdf5 = "*"
 bioconductor-hdf5array = "*"
 "r-data.table" = "*"
-r-optparse = "*"
 r-magrittr = "*"
 r-yaml = "*"
-r-argparser = "*"   # used by the vendored src/common/cli.R helpers
 bioconductor-glmgampoi = ">=1.22.0,<2"
 # mixhvg (selection_type: mixhvg); CRAN-only, so built into almost-conductor
 r-mixhvg = ">=1.0.1"
 bioconductor-scran = "*"
 bioconductor-scuttle = "*"
 bioconductor-singlecellexperiment = "*"
-# TODO: add r-obkit
+r-obkit = ">=0.2.0,<0.3"
 
 # Bootstrap tooling, kept out of the (heavy) R default env. `pixi run -e bootstrap
 # sync` vendors the shared common/ under src/common/ (the R engine cli.R + the
