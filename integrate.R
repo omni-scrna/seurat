@@ -74,7 +74,7 @@ main <- function() {
   # read global PCA loadings
   loadings_df <- fread(args$loadings_tsv)
   loadings_mat <- as.matrix(loadings_df[, ..pc_cols])
-  rownames(loadings_mat) <- loadings_df$gene
+  rownames(loadings_mat) <- loadings_df$gene_id
 
   # rename PC columns to match Seurat convention
   pc_cols_seurat <- gsub("^PC", "PC_", pc_cols)

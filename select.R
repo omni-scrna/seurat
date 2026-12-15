@@ -75,6 +75,7 @@ run_select <- function(args, norm_features) {
   } else {
     stop("Unsupported selection_type: ", args$selection_type)
   }
+  sel_feats
 }
 
 main <- function() {

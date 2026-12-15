@@ -104,7 +104,7 @@ main <- function() {
   with_logger_phase("write", {
     fwrite(data.frame(cell_id = rownames(res$embedding), res$embedding), out_pcas,
            sep = "\t", quote = FALSE, row.names = FALSE)
-    fwrite(data.frame(gene = rownames(res$loadings), res$loadings), out_loadings,
+    fwrite(data.frame(gene_id = rownames(res$loadings), res$loadings), out_loadings,
            sep = "\t", quote = FALSE, row.names = FALSE)
     print_message(sprintf("  wrote: %s\n  wrote: %s", out_pcas, out_loadings))
   }, attrs = list(pcas = out_pcas, loadings = out_loadings))
