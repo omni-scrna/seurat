@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Seurat v5 batch integration module for omnibenchmark.
 #
-# Supports RPCA and FastMNN via IntegrateLayers.
+# Supports RPCA via IntegrateLayers.
 # Per-batch PCA is computed internally by Seurat after layer splitting.
 
 suppressPackageStartupMessages({
@@ -24,16 +24,16 @@ args <- cli_schema("src/common/schema/INTG8.json") |>
   cli_outputs("corrected_tsv") |>
   cli_parse()
 
+# logging
+print_cmdline()
+print_args(args)
+
 # from properties input, get batch variable
 props <- yaml::read_yaml(args$properties_info)
 if (is.null(props$batch_var) || props$batch_var == "") {
   stop("batch_var is required in properties_info for selection_type 'seurat_vst_batch'")
 }
 args$batch_variable <- props$batch_var
-
-# logging
-print_cmdline()
-print_args(args)
 
 
 main <- function() {

@@ -26,6 +26,9 @@ args <- cli_schema("src/common/schema/FEAT.json") |>
   cli_outputs("normalized_selected_h5") |>
   cli_parse()
 
+# logging
+print_cmdline()
+print_args(args)
 
 
 # from properties input, get batch variable
@@ -34,10 +37,6 @@ if (is.null(props$batch_var) || props$batch_var == "") {
   stop("batch_var is required in properties.info for selection_type 'seurat_vst_batch'")
 }
 args$batch_variable <- props$batch_var
-
-# logging
-print_cmdline()
-print_args(args)
 
 
 run_select <- function(args, norm_features) {
@@ -55,7 +54,7 @@ run_select <- function(args, norm_features) {
   } else if (args$selection_type == "seurat_vst_batch") {
     batch_col <- args$batch_variable
     batches <- unique(so[[batch_col, drop = TRUE]])
-    print_message(cat("  batches:", paste(batches, collapse = ", "))
+    print_message(sprintf("  batches: %s", paste(batches, collapse = ", ")))
     seurat_list <- lapply(batches, function(b) {
       cells_b <- colnames(so)[so[[batch_col, drop = TRUE]] == b]
       sub_so <- subset(so, cells = cells_b)
@@ -91,7 +90,7 @@ main <- function() {
   }
 
   out <- args$outputs[["normalized_selected_h5"]]
-  print_message("output_file: %s", out))
+  print_message("output_file: %s", out)
   m <- m[sel_feats,]
   stopifnot(all(rowVars(m)>1e-10))  # assertion that all features written have non-zero variance
   writeTENxMatrix(m, out, group = "matrix", level = 0)

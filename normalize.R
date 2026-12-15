@@ -37,7 +37,7 @@ run_normalize <- function(args) {
   cellids <- readLines(gzfile(args$filtered_cellids))
   featureids <- readLines(gzfile(args$filtered_featureids))
   so <- subset(so, cells = cellids, features = featureids)
-  print_message(sprintf("  dim(so) after filtering: %d x %d\n", nrow(so), ncol(so)))
+  print_message(sprintf("  dim(so) after filtering: %d x %d", nrow(so), ncol(so)))
 
   if (args$flavor == "sctransformv2") {
     set.seed(args$random_seed)
