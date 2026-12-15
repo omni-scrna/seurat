@@ -1,5 +1,6 @@
 [workspace]
-channels = ["conda-forge", "bioconda", "https://prefix.dev/almost-conductor"]
+# almost-conductor first: r-seurat 6 is only there, and the exported env keeps only channel order
+channels = ["https://prefix.dev/almost-conductor", "conda-forge", "bioconda"]
 name = "seurat"
 platforms = ["linux-64", "osx-arm64"]
 version = "0.1.0"
