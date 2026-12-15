@@ -90,7 +90,7 @@ main <- function() {
   }
 
   out <- args$outputs[["normalized_selected_h5"]]
-  print_message("output_file: %s", out)
+  print_message(sprintf("output_file: %s", out))
   m <- m[sel_feats,]
   stopifnot(all(rowVars(m)>1e-10))  # assertion that all features written have non-zero variance
   writeTENxMatrix(m, out, group = "matrix", level = 0)
