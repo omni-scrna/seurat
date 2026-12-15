@@ -2,10 +2,10 @@
 suppressPackageStartupMessages({
   library(Seurat)
   library(anndataR)
-  library(argparser)
   library(data.table)
   library(yaml)
   library(rhdf5)
   library(HDF5Array)
+  library(obkit)
 })
 cat("OK\n")

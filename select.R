@@ -45,7 +45,7 @@ run_select <- function(args, norm_features) {
   cellids <- readLines(gzfile(args$filtered_cellids))
   featureids <- readLines(gzfile(args$filtered_featureids))
   so <- subset(so, cells = cellids, features = intersect(featureids, norm_features))
-  cat(sprintf("  dim(so) after filtering: %d x %d\n", nrow(so), ncol(so)))
+  print_message(sprintf("  dim(so) after filtering: %d x %d", nrow(so), ncol(so)))
 
   if (args$selection_type == "seurat_vst") {
     so <- FindVariableFeatures(so, selection.method = "vst",
@@ -55,7 +55,7 @@ run_select <- function(args, norm_features) {
   } else if (args$selection_type == "seurat_vst_batch") {
     batch_col <- args$batch_variable
     batches <- unique(so[[batch_col, drop = TRUE]])
-    cat("  batches:", paste(batches, collapse = ", "), "\n")
+    print_message(cat("  batches:", paste(batches, collapse = ", "))
     seurat_list <- lapply(batches, function(b) {
       cells_b <- colnames(so)[so[[batch_col, drop = TRUE]] == b]
       sub_so <- subset(so, cells = cells_b)
@@ -90,11 +90,11 @@ main <- function() {
   }
 
   out <- args$outputs[["normalized_selected_h5"]]
-  cat("output_file:", out, "\n")
+  print_message("output_file: %s", out))
   m <- m[sel_feats,]
   stopifnot(all(rowVars(m)>1e-10))  # assertion that all features written have non-zero variance
-  writeTENxMatrix(m, out, group = "matrix")
-  cat(sprintf("  wrote: %s\n", out))
+  writeTENxMatrix(m, out, group = "matrix", level = 0)
+  print_message(sprintf("  wrote: %s", out))
   print(file.info(out)[, c("size", "ctime")])
 }
 

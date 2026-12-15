@@ -38,10 +38,10 @@ print_args(args)
 
 main <- function() {
   batch_var <- args$batch_variable
-  cat(sprintf("  batch_variable: %s\n", batch_var))
+  print_message(sprintf("  batch_variable: %s", batch_var))
 
   # read normalized selected expression matrix
-  message("  Reading expression matrix")
+  print_message("  Reading expression matrix")
   m <- TENxMatrix(args$normalized_selected_h5, group = "matrix")
   m <- as(m, "dgCMatrix")
  
@@ -56,13 +56,13 @@ main <- function() {
   batch_aligned <- batch_raw[idx]
 
   # create Seurat object with normalized data
-  message("  Creating Seurat object")
+  print_message("  Creating Seurat object")
   rna_assay <- CreateAssayObject(data = m)
   obj <- CreateSeuratObject(counts = rna_assay)
   obj[[batch_var]] <- batch_aligned
 
   # split into layers by batch
-  message("  Splitting Seurat object into layers by batch")
+  print_message("  Splitting Seurat object into layers by batch")
   obj[["RNA"]] <- split(obj[["RNA"]], f = obj[[batch_var, drop = TRUE]])
 
   # read global PCA embeddings
@@ -82,7 +82,7 @@ main <- function() {
   colnames(loadings_mat) <- pc_cols_seurat
 
   # add precomputed PCA to the object
-  message("  Adding precomputed PCs to Seurat object")
+  print_message("  Adding precomputed PCs to Seurat object")
   obj[["pca"]] <- CreateDimReducObject(
     embeddings = embedding,
     loadings   = loadings_mat,
@@ -91,7 +91,7 @@ main <- function() {
   )
 
   # integrate
-    message("  Integrating layers using RPCA")
+    print_message("  Integrating layers using RPCA")
     batch_sizes <- table(batch_aligned)
     # set inital k_weight to prevent Error: k.weight (100) is set larger than the number of cells in the smallest object
     k_weight <- min(100, (min(batch_sizes) - 1L))
@@ -109,7 +109,7 @@ main <- function() {
       )
     }
 
-    message(sprintf("  Trying k.weight = %d", k_weight))
+    print_message(sprintf("  Trying k.weight = %d", k_weight))
     obj <- tryCatch(
       run_integrate(obj, k_weight, args$k_anchor),
       error = function(e) {
@@ -148,7 +148,7 @@ main <- function() {
   out <- args$outputs[["corrected_tsv"]]
   fwrite(data.table(cell_id = rownames(corrected), corrected), out,
          sep = "\t", quote = FALSE, row.names = FALSE)
-  cat(sprintf("  wrote: %s\n", out))
+  print_message(sprintf("  wrote: %s", out))
 }
 
 if (sys.nframe() == 0L) {

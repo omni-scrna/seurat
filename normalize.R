@@ -37,7 +37,7 @@ run_normalize <- function(args) {
   cellids <- readLines(gzfile(args$filtered_cellids))
   featureids <- readLines(gzfile(args$filtered_featureids))
   so <- subset(so, cells = cellids, features = featureids)
-  cat(sprintf("  dim(so) after filtering: %d x %d\n", nrow(so), ncol(so)))
+  print_message(sprintf("  dim(so) after filtering: %d x %d\n", nrow(so), ncol(so)))
 
   if (args$flavor == "sctransformv2") {
     set.seed(args$random_seed)
@@ -63,16 +63,17 @@ run_normalize <- function(args) {
 
 main <- function() {
   m <- run_normalize(args)
-  cat("dimension (before variance filtering):", dim(m), "\n")
+  print_message(sprintf("dimension (before variance filtering): %d x %d", 
+                        nrow(m), ncol(m)))
   rv <- rowVars(m)<1e-10
   m <- m[!rv,]
-  cat("dimension (after variance filtering):", dim(m), "\n")
+  print_message(sprintf("dimension (after variance filtering): %d x %d", 
+                        nrow(m), ncol(m)))
   out <- args$outputs[["normalized_h5"]]
-  cat("output_file:", out, "\n")
+  print_message(sprintf("output_file: %s", out))
   stopifnot(all(rowVars(m)>1e-10))  # assertion that all features written have non-zero variance
-  writeTENxMatrix(m, out, group = "matrix")
-  cat(sprintf("  wrote: %s\n", out))
-  print(file.info(out)[, c("size", "ctime")])
+  writeTENxMatrix(m, out, group = "matrix", level = 0)
+  print_message(sprintf("  wrote: %s", out))
 }
 
 if (sys.nframe() == 0L) {

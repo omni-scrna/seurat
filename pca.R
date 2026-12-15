@@ -94,19 +94,19 @@ main <- function() {
     so     <- SetAssayData(so, layer = "data", new.data = m_mem)
   }, attrs = list(n_genes = nrow(m_mem), n_cells = ncol(m_mem),
                   nnz = as.integer(length(m_mem@x))))
-  cat(sprintf("  matrix (genes x cells): %d x %d\n", nrow(m_mem), ncol(m_mem)))
+  print_message(sprintf("  matrix (genes x cells): %d x %d\n", nrow(m_mem), ncol(m_mem)))
 
   res <- run_pca(so, m_mem, args)
-  cat(sprintf("  embedding: %d x %d, loadings: %d x %d\n",
-              nrow(res$embedding), ncol(res$embedding),
-              nrow(res$loadings),  ncol(res$loadings)))
+  print_message(sprintf("  embedding: %d x %d, loadings: %d x %d\n",
+                        nrow(res$embedding), ncol(res$embedding),
+                        nrow(res$loadings),  ncol(res$loadings)))
 
   with_logger_phase("write", {
     fwrite(data.frame(cell_id = rownames(res$embedding), res$embedding), out_pcas,
            sep = "\t", quote = FALSE, row.names = FALSE)
     fwrite(data.frame(gene = rownames(res$loadings), res$loadings), out_loadings,
            sep = "\t", quote = FALSE, row.names = FALSE)
-    cat(sprintf("  wrote: %s\n  wrote: %s\n", out_pcas, out_loadings))
+    print_message(sprintf("  wrote: %s\n  wrote: %s", out_pcas, out_loadings))
   }, attrs = list(pcas = out_pcas, loadings = out_loadings))
 }
 
