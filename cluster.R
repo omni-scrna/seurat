@@ -5,6 +5,7 @@ suppressPackageStartupMessages({
   library(rhdf5)
   library(Seurat)
   library(Matrix)
+  library(obkit)
 })
 
 # read_neighbors(): load a CSR neighbors graph from a *_neighbors.h5 file.
@@ -12,24 +13,18 @@ source("src/read_neighbors.R")
 # flavor_algorithm_id(): map a --flavor name to a Seurat FindClusters algorithm id.
 source("src/flavor.R")
 
-# arg parsing
-source("src/common/cli.R")
-p <- arg_parser("CLUST module")
-p <- add_base_args(p)                      # --output_dir, --name
-p <- add_stage_args(p, "CLUST")  # the stage I/O contract
-# your own method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--flavor", type = "character", help = "Clustering algorithm (louvain_original|louvain_multilevel_refinement|slm|leiden)")
-p <- add_argument(p, "--resolution", type = "numeric", help = "Clustering resolution")
-p <- add_argument(p, "--random_seed", type = "integer", help = "Random seed")
-args <- parse_args(p)                      # argparser's own parser
+args <- cli_schema("src/common/schema/CLUST.json") |>
+  cli_params(
+    flavor      = cli_param("character", choices = names(FLAVOR_ALGORITHMS)),
+    resolution  = "numeric",
+    random_seed = "integer"
+  ) |>
+  cli_outputs("clusters_tsv") |>
+  cli_parse()
 
 # logging
-cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
-cat(sprintf("LOG: command line args\n----------------------------------\n"))
-for (i in 1:length(args)) {
-  cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
-}
-cat(sprintf("----------------------------------\n"))
+print_cmdline()
+print_args(args)
 
 
 # Reproducibility
@@ -41,9 +36,8 @@ neighbors_mat <- read_neighbors(args$neighbors_h5, group = "connectivities")
 
 neighbors_graph <- as.Graph(neighbors_mat)
 
-cat("Neighbors graph dimensions:\n")
-print(dim(neighbors_graph))
-cat("\n")
+print_message(sprintf("Neighbors graph dimensions: %d x %d", 
+                      nrow(neighbors_graph), ncol(neighbors_graph)))
 
 so <- CreateSeuratObject(
   counts = neighbors_graph,
@@ -68,27 +62,21 @@ so <- FindClusters(
   verbose = TRUE
 )
 
-cat("Running clustering...\n")
-cat("Selected algorithm:", args$flavor, "\n")
-cat("Algorithm ID:", algorithm_seurat_id, "\n\n")
-
+print_message(sprintf("Running clustering .. algorithm: %s ID: %s",
+                      args$flavor, algorithm_seurat_id))
 
 # Extract clusters matrix
 m_clusters <- data.frame(cell_id = colnames(so),
                          cluster = as.character(so$seurat_clusters))
 
-cat("Cluster matrix dimensions:\n")
-print(dim(m_clusters))
+print_message(sprintf("Cluster matrix dimensions: %d x %d",
+                      nrow(m_clusters), ncol(m_clusters)))
 
 
 # Save cluster matrix as .tsv
-output_file <- file.path(
-  args$output_dir,
-  paste0(args$name, "_clusters.tsv")
-)
+output_file <- args$outputs[["clusters_tsv"]]
 
-cat("Writing output to:\n")
-cat(output_file, "\n\n")
+print_message(sprintf("Writing to: %s", output_file))
 
 write.table(
   m_clusters,

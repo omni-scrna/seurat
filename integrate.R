@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Seurat v5 batch integration module for omnibenchmark.
 #
-# Supports RPCA and FastMNN via IntegrateLayers.
+# Supports RPCA via IntegrateLayers.
 # Per-batch PCA is computed internally by Seurat after layer splitting.
 
 suppressPackageStartupMessages({
@@ -12,18 +12,21 @@ suppressPackageStartupMessages({
   library(HDF5Array)
   library(data.table)
   library(yaml)
+  library(obkit)
 })
 
 
-# arg parsing
-source("src/common/cli.R")
-p <- arg_parser("INTG8 module")
-p <- add_base_args(p)                      # --output_dir, --name
-p <- add_stage_args(p, "INTG8")  # the stage I/O contract
-# your own method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--method", type = "character", help = "number of PCs")
-p <- add_argument(p, "--k_anchor", type = "integer", help = "number of PCs")
-args <- parse_args(p)                      # argparser's own parser
+args <- cli_schema("src/common/schema/INTG8.json") |>
+  cli_params(
+    method   = cli_param("character", choices = c("rpca")),  # fastmnn: see the commented block in main()
+    k_anchor = "integer"
+  ) |>
+  cli_outputs("corrected_tsv") |>
+  cli_parse()
+
+# logging
+print_cmdline()
+print_args(args)
 
 # from properties input, get batch variable
 props <- yaml::read_yaml(args$properties_info)
@@ -32,22 +35,13 @@ if (is.null(props$batch_var) || props$batch_var == "") {
 }
 args$batch_variable <- props$batch_var
 
-# logging
-cat(sprintf("Full command: %s\n", paste(commandArgs(trailingOnly = FALSE), collapse = " ")))
-cat(sprintf("LOG: command line args\n----------------------------------\n"))
-for (i in 1:length(args))
-  cat(sprintf("  %s: %s\n", names(args)[i], args[[i]]))
-cat(sprintf("----------------------------------\n"))
-
 
 main <- function() {
-  dir.create(args$output_dir, showWarnings = FALSE, recursive = TRUE)
-
   batch_var <- args$batch_variable
-  cat(sprintf("  batch_variable: %s\n", batch_var))
+  print_message(sprintf("  batch_variable: %s", batch_var))
 
   # read normalized selected expression matrix
-  message("  Reading expression matrix")
+  print_message("  Reading expression matrix")
   m <- TENxMatrix(args$normalized_selected_h5, group = "matrix")
   m <- as(m, "dgCMatrix")
  
@@ -62,13 +56,13 @@ main <- function() {
   batch_aligned <- batch_raw[idx]
 
   # create Seurat object with normalized data
-  message("  Creating Seurat object")
+  print_message("  Creating Seurat object")
   rna_assay <- CreateAssayObject(data = m)
   obj <- CreateSeuratObject(counts = rna_assay)
   obj[[batch_var]] <- batch_aligned
 
   # split into layers by batch
-  message("  Splitting Seurat object into layers by batch")
+  print_message("  Splitting Seurat object into layers by batch")
   obj[["RNA"]] <- split(obj[["RNA"]], f = obj[[batch_var, drop = TRUE]])
 
   # read global PCA embeddings
@@ -80,7 +74,7 @@ main <- function() {
   # read global PCA loadings
   loadings_df <- fread(args$loadings_tsv)
   loadings_mat <- as.matrix(loadings_df[, ..pc_cols])
-  rownames(loadings_mat) <- loadings_df$gene
+  rownames(loadings_mat) <- loadings_df$gene_id
 
   # rename PC columns to match Seurat convention
   pc_cols_seurat <- gsub("^PC", "PC_", pc_cols)
@@ -88,7 +82,7 @@ main <- function() {
   colnames(loadings_mat) <- pc_cols_seurat
 
   # add precomputed PCA to the object
-  message("  Adding precomputed PCs to Seurat object")
+  print_message("  Adding precomputed PCs to Seurat object")
   obj[["pca"]] <- CreateDimReducObject(
     embeddings = embedding,
     loadings   = loadings_mat,
@@ -97,7 +91,7 @@ main <- function() {
   )
 
   # integrate
-    message("  Integrating layers using RPCA")
+    print_message("  Integrating layers using RPCA")
     batch_sizes <- table(batch_aligned)
     # set inital k_weight to prevent Error: k.weight (100) is set larger than the number of cells in the smallest object
     k_weight <- min(100, (min(batch_sizes) - 1L))
@@ -115,7 +109,7 @@ main <- function() {
       )
     }
 
-    message(sprintf("  Trying k.weight = %d", k_weight))
+    print_message(sprintf("  Trying k.weight = %d", k_weight))
     obj <- tryCatch(
       run_integrate(obj, k_weight, args$k_anchor),
       error = function(e) {
@@ -151,10 +145,10 @@ main <- function() {
   colnames(corrected) <- paste0("corrected_dim", seq_len(ncol(corrected)))
 
   # write output
-  out <- file.path(args$output_dir, paste0(args$name, "_corrected.tsv"))
+  out <- args$outputs[["corrected_tsv"]]
   fwrite(data.table(cell_id = rownames(corrected), corrected), out,
          sep = "\t", quote = FALSE, row.names = FALSE)
-  cat(sprintf("  wrote: %s\n", out))
+  print_message(sprintf("  wrote: %s", out))
 }
 
 if (sys.nframe() == 0L) {

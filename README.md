@@ -21,21 +21,23 @@ Selects highly variable genes from normalized expression data using Seurat's VST
 
 ```sh
 pixi run Rscript select.R \
-  --output_dir <dir> \
-  --name <name> \
-  --normalized.h5 <normalized.h5> \
-  --rawdata.h5ad <rawdata.h5ad> \
-  --filtered.cellids <cellids.txt.gz> \
-  --selection_type <seurat_vst|seurat_vst_batch> \
+  --rawdata_h5ad <rawdata.h5ad> \
+  --normalized_h5 <normalized.h5> \
+  --filtered_cellids <cellids.txt.gz> \
+  --filtered_featureids <featureids.txt.gz> \
+  --properties_info <properties.yaml> \
+  --selection_type <seurat_vst|seurat_vst_batch|mixhvg> \
   --number_selected <int> \
-  --batch_variable <obs_column>   # required for seurat_vst_batch only
+  --output normalized_selected_h5=<path.h5>
 ```
 
-Output: `<output_dir>/<name>_normalized_selected.h5`
+The batch column comes from `batch_var` in `properties_info`.
 
 **Selection types:**
+
 - `seurat_vst` — VST on all cells jointly (`FindVariableFeatures`)
 - `seurat_vst_batch` — VST run per batch, features aggregated with `SelectIntegrationFeatures`
+- `mixhvg` — mixture of HVG methods via `mixhvg::FindVariableFeaturesMix`
 
 ## Conda environment export
 
