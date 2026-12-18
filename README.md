@@ -39,6 +39,19 @@ The batch column comes from `batch_var` in `properties_info`.
 - `seurat_vst_batch` — VST run per batch, features aggregated with `SelectIntegrationFeatures`
 - `mixhvg` — mixture of HVG methods via `mixhvg::FindVariableFeaturesMix`
 
+### kNN (`knn` entrypoint)
+
+Seurat's `FindNeighbors` on any module's embedding, written in the layout the other
+kNN modules write, so any clustering module can read it.
+
+```sh
+pixi run Rscript knn.R --output_dir <dir> --name <name> \
+  --embedding_tsv <embedding.tsv> --k 20 --random_seed 0
+# -> <name>_neighbors.h5: distances (kNN graph, Euclidean) and connectivities (SNN graph)
+#    FindNeighbors defaults: k 20, annoy (50 trees), prune.SNN 1/15; --n_dims 0 = every PC
+# phases (obkit-events.jsonl): load, knn, write
+```
+
 ## Conda environment export
 
 ```sh
