@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 # Seurat-based HVG selection module for omnibenchmark.
 #
-# Supported selection_type values:
+# Supported flavor values:
 #   seurat_vst       — per-dataset VST (FindVariableFeatures)
 #   seurat_vst_batch — per-batch VST aggregated with SelectIntegrationFeatures
 #   mixhvg           — mixture of HVG methods (scran, scran_pos, seuratv1) via
@@ -19,7 +19,7 @@ suppressPackageStartupMessages({
 
 args <- cli_schema("src/common/schema/FEAT.json") |>
   cli_params(
-    selection_type  = cli_param("character",
+    flavor          = cli_param("character",
                                 choices = c("seurat_vst", "seurat_vst_batch", "mixhvg")),
     number_selected = "integer"   # number of features to keep
   ) |>
@@ -31,11 +31,9 @@ print_cmdline()
 print_args(args)
 
 
-# from properties input, get batch variable
+# from properties input, get batch variable (only seurat_vst_batch needs it;
+# checked in that branch, so datasets without a batch still run the others)
 props <- yaml::read_yaml(args$properties_info)
-if (is.null(props$batch_var) || props$batch_var == "") {
-  stop("batch_var is required in properties.info for selection_type 'seurat_vst_batch'")
-}
 args$batch_variable <- props$batch_var
 
 
@@ -46,13 +44,16 @@ run_select <- function(args, norm_features) {
   so <- subset(so, cells = cellids, features = intersect(featureids, norm_features))
   print_message(sprintf("  dim(so) after filtering: %d x %d", nrow(so), ncol(so)))
 
-  if (args$selection_type == "seurat_vst") {
+  if (args$flavor == "seurat_vst") {
     so <- FindVariableFeatures(so, selection.method = "vst",
       nfeatures = args$number_selected)
     sel_feats <- VariableFeatures(so)
 
-  } else if (args$selection_type == "seurat_vst_batch") {
+  } else if (args$flavor == "seurat_vst_batch") {
     batch_col <- args$batch_variable
+    if (is.null(batch_col) || batch_col == "") {
+      stop("batch_var is required in properties_info for flavor 'seurat_vst_batch'")
+    }
     batches <- unique(so[[batch_col, drop = TRUE]])
     print_message(sprintf("  batches: %s", paste(batches, collapse = ", ")))
     seurat_list <- lapply(batches, function(b) {
@@ -65,14 +66,14 @@ run_select <- function(args, norm_features) {
       seurat_list,
       nfeatures = args$number_selected
     )
-  } else if (args$selection_type == "mixhvg") {
+  } else if (args$flavor == "mixhvg") {
     suppressPackageStartupMessages(library(mixhvg))
     counts <- LayerData(so, layer = "counts")
     sel_feats <- FindVariableFeaturesMix(counts,
       method.names = c("scran", "scran_pos", "seuratv1"),
       nfeatures = args$number_selected)
   } else {
-    stop("Unsupported selection_type: ", args$selection_type)
+    stop("Unsupported flavor: ", args$flavor)
   }
   sel_feats
 }

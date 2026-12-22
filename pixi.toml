@@ -20,7 +20,7 @@ bioconductor-hdf5array = "*"
 r-magrittr = "*"
 r-yaml = "*"
 bioconductor-glmgampoi = ">=1.22.0,<2"
-# mixhvg (selection_type: mixhvg); CRAN-only, so built into almost-conductor
+# mixhvg (flavor: mixhvg); CRAN-only, so built into almost-conductor
 r-mixhvg = ">=1.0.1"
 bioconductor-scran = "*"
 bioconductor-scuttle = "*"
