@@ -1,25 +1,26 @@
 {
   "common": {
     "repo": "https://github.com/omni-scrna/boilerplate",
-    "ref": "main",
-    "commit": "8a8ba8524939b49db1179b2da5687f99cceeb91b",
+    "ref": "api-0.8.0",
+    "commit": "d8d6e46fdf7ffd80f1752feae6d4ef6c31519fa8",
     "lang": "r"
   },
   "schemas": [
     {
       "benchmark": "split-stages",
       "repo": "https://github.com/omni-scrna/split-stages-plan",
-      "ref": "embed-gen",
-      "commit": "d758f9624b5612bd92417f5e9410094195b8bec3",
+      "ref": "main",
+      "commit": "8da59e19e0c0567ac0fe4984e3f6d3ac290e3197",
       "files": [
         "CLUST",
         "FEAT",
         "INTG8",
+        "NNG",
+        "NNG_C",
         "NORM",
-        "PCA",
-        "_base"
+        "PCA"
       ]
     }
   ],
-  "fetched_at": "2026-09-09T12:35:23Z"
+  "fetched_at": "2026-12-23T12:03:50Z"
 }

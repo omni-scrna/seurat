@@ -39,6 +39,25 @@ The batch column comes from `batch_var` in `properties_info`.
 - `seurat_vst_batch` — VST run per batch, features aggregated with `SelectIntegrationFeatures`
 - `mixhvg` — mixture of HVG methods via `mixhvg::FindVariableFeaturesMix`
 
+### kNN (`knn` entrypoint)
+
+Seurat's `FindNeighbors` on any module's embedding, written in the layout the other
+kNN modules write, so any clustering module can read it. The graph is Seurat's own:
+no other tool's edge weights are rebuilt here.
+
+```sh
+pixi run Rscript knn.R --embedding_tsv <embedding.tsv> --n_neighbors 20 --random_seed 0 \
+  --output neighbors_h5=<dir>/<name>_neighbors.h5
+# distances:      kNN graph (n_neighbors - 1 neighbours per cell, itself excluded), Euclidean
+# connectivities: Seurat's SNN graph (Jaccard of the neighbour sets, pruned below prune.SNN)
+# --n_neighbors is Seurat's k.param (counts the cell itself); optional, at FindNeighbors'
+# defaults: --nn_method annoy|rann, --n_trees 50, --prune_snn 1/15; --n_dims 0 = every PC
+# --corrected_tsv and --output neighbors_corrected_h5=... for an integrated embedding
+# --random_seed is required by the stage but does not change the graph: FindNeighbors takes no
+# seed and Seurat's annoy index is deterministic (seeds 0 and 1 give identical files at 10k cells)
+# phases (obkit-events.jsonl): load, knn, write
+```
+
 ## Conda environment export
 
 ```sh
