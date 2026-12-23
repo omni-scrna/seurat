@@ -9,21 +9,20 @@ suppressPackageStartupMessages({
     library(anndataR)
     library(HDF5Array)
     library(future)
+    library(obkit)
 })
 
-# arg parsing
-source("src/common/cli.R")
-p <- arg_parser("NORM module")
-p <- add_base_args(p)                      # --output_dir, --name
-p <- add_stage_args(p, "NORM")  # the stage I/O contract
-# your own method params — argparser directly (its add_argument requires `help`):
-p <- add_argument(p, "--flavor", type = "character", help = "Normalization type")
-p <- add_argument(p, "--random_seed", type = "integer", help = "random seed")
-args <- parse_args_outputs(p)                      # argparser, minus --output id=PATH (api 0.8)
+args <- cli_schema("src/common/schema/NORM.json") |>
+  cli_params(
+    flavor      = cli_param("character", choices = c("sctransformv2")),
+    random_seed = "integer"
+  ) |>
+  cli_outputs("normalized_h5") |>
+  cli_parse()
 
-# tracking stuff
-source("src/obkit_logger.R")
-source("src/phases.R")
+# logging
+print_cmdline()
+print_args(args)
 
 if (!requireNamespace("glmGamPoi", quietly = TRUE)) {
   stop("glmGamPoi is required for SCTransform(method = 'glmGamPoi')")
@@ -38,7 +37,7 @@ run_normalize <- function(args) {
   cellids <- readLines(gzfile(args$filtered_cellids))
   featureids <- readLines(gzfile(args$filtered_featureids))
   so <- subset(so, cells = cellids, features = featureids)
-  cat(sprintf("  dim(so) after filtering: %d x %d\n", nrow(so), ncol(so)))
+  print_message(sprintf("  dim(so) after filtering: %d x %d", nrow(so), ncol(so)))
 
   if (args$flavor == "sctransformv2") {
     set.seed(args$random_seed)
@@ -63,19 +62,18 @@ run_normalize <- function(args) {
 }
 
 main <- function() {
-  dir.create(args$output_dir, showWarnings = FALSE, recursive = TRUE)
-
   m <- run_normalize(args)
-  cat("dimension (before variance filtering):", dim(m), "\n")
+  print_message(sprintf("dimension (before variance filtering): %d x %d", 
+                        nrow(m), ncol(m)))
   rv <- rowVars(m)<1e-10
   m <- m[!rv,]
-  cat("dimension (after variance filtering):", dim(m), "\n")
-  out <- output_path(args, "normalized_h5", "_normalized.h5")
-  cat("output_file:", out, "\n")
+  print_message(sprintf("dimension (after variance filtering): %d x %d", 
+                        nrow(m), ncol(m)))
+  out <- args$outputs[["normalized_h5"]]
+  print_message(sprintf("output_file: %s", out))
   stopifnot(all(rowVars(m)>1e-10))  # assertion that all features written have non-zero variance
-  writeTENxMatrix(m, out, group = "matrix")
-  cat(sprintf("  wrote: %s\n", out))
-  print(file.info(out)[, c("size", "ctime")])
+  writeTENxMatrix(m, out, group = "matrix", level = 0)
+  print_message(sprintf("  wrote: %s", out))
 }
 
 if (sys.nframe() == 0L) {
