@@ -58,6 +58,22 @@ pixi run Rscript knn.R --embedding_tsv <embedding.tsv> --n_neighbors 20 --random
 # phases (obkit-events.jsonl): load, knn, distances, write
 ```
 
+### Clustering (`cluster` entrypoint)
+
+Clusters the `connectivities` of any module's neighbour graph.
+
+```sh
+pixi run Rscript cluster.R --neighbors_h5 <neighbors.h5> --flavor leiden_igraph --n_iter 2 \
+  --resolution 1.0 --random_seed 1 --output clusters_tsv=<dir>/<name>_clusters.tsv
+```
+
+**Flavors:** `louvain_original`, `louvain_multilevel_refinement`, `slm`, and two Leidens:
+
+- `leiden`: `FindClusters`' default engine (leidenbase). Seurat does not pass it the edge weights, so every edge counts the same.
+- `leiden_igraph`: igraph's Leiden on the weighted graph, as `FindClusters(leiden_method = "igraph")` but without its slow graph conversion.
+
+They optimise different things, so their clusters differ at the same `--resolution`. `--n_iter` is optional (Seurat's default, 10).
+
 ## Conda environment export
 
 ```sh
