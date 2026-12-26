@@ -4,6 +4,11 @@
 #
 # Depends on Matrix, rhdf5 and data.table; callers attach them.
 
+# Seurat's own threads (kNN search, SNN, ScaleData) default to 1 whatever the machine: take the
+# job's share instead (snakemake exports OMP_NUM_THREADS). The graph is the same with 1, 4 or 8.
+if (requireNamespace("Seurat", quietly = TRUE))
+  Seurat::setThreads(as.integer(Sys.getenv("OMP_NUM_THREADS", "1")), verbose = FALSE)
+
 source("src/read_neighbors.R")
 source("src/write_neighbors.R")
 
