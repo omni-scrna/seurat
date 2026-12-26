@@ -21,10 +21,12 @@
 suppressPackageStartupMessages({
   library(Matrix)
   library(HDF5Array)
+  library(rhdf5)
   library(Seurat)
   library(data.table)
   library(obkit)
 })
+source("src/io.R")
 
 args <- cli_schema("src/common/schema/PCA.json") |>
   cli_params(
@@ -102,14 +104,9 @@ main <- function() {
                         nrow(res$loadings),  ncol(res$loadings)))
 
   with_logger_phase("write", {
-    fwrite(data.frame(cell_id = rownames(res$embedding), res$embedding), out_pcas,
-           sep = "\t", quote = FALSE, row.names = FALSE)
-    fwrite(data.frame(gene_id = rownames(res$loadings), res$loadings), out_loadings,
-           sep = "\t", quote = FALSE, row.names = FALSE)
-    print_message(sprintf("  wrote: %s\n  wrote: %s", out_pcas, out_loadings))
+    write_embeddings(res$embedding, out_pcas)
+    write_loadings(res$loadings, out_loadings)
   }, attrs = list(pcas = out_pcas, loadings = out_loadings))
 }
 
-if (sys.nframe() == 0L) {
-  main()
-}
+main()

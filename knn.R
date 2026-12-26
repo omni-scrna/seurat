@@ -9,7 +9,7 @@
 #                   neighbours, itself excluded), weighted by Euclidean distance in
 #                   the embedding. Seurat returns the neighbour sets, not their
 #                   distances, alongside the SNN graph; the distances are recomputed
-#                   for those pairs in `write`, so the search runs once.
+#                   for those pairs in `distances`, so the search runs once.
 #   connectivities  Seurat's shared-nearest-neighbour graph: the Jaccard index of
 #                   the neighbour sets, each cell itself included, pruned below
 #                   --prune_snn, diagonal 1. What FindClusters clusters on in a
@@ -22,7 +22,8 @@
 # --random_seed is part of the stage's contract but does not change the graph:
 # FindNeighbors takes no seed and Seurat's annoy index is deterministic.
 #
-# Phases (obkit-events.jsonl): load (TSV -> matrix), knn (FindNeighbors), write.
+# Phases (obkit-events.jsonl): load (TSV -> matrix), knn (FindNeighbors),
+# distances (of the kNN pairs), write.
 
 suppressPackageStartupMessages({
   library(Matrix)
@@ -32,7 +33,7 @@ suppressPackageStartupMessages({
   library(obkit)
 })
 
-source("src/write_neighbors.R")
+source("src/io.R")
 
 argv <- commandArgs(trailingOnly = TRUE)
 stage <- if ("--corrected_tsv" %in% argv) "NNG_C" else "NNG"
@@ -61,10 +62,7 @@ main <- function() {
 
   # attrs are evaluated after the block, so they can use what it created
   with_logger_phase("load", {
-    t <- fread(args[[input_id]], sep = "\t")
-    emb <- as.matrix(t[, -1, with = FALSE])
-    storage.mode(emb) <- "double"
-    rownames(emb) <- as.character(t[[1]])
+    emb <- read_embeddings(args[[input_id]])
     if (args$n_dims > 0) emb <- emb[, seq_len(min(args$n_dims, ncol(emb))), drop = FALSE]
   }, attrs = list(n_cells = nrow(emb), n_dims = ncol(emb)))
 
@@ -74,15 +72,12 @@ main <- function() {
                   prune.SNN = args$prune_snn, compute.SNN = TRUE, verbose = FALSE)
   }, attrs = list(n_neighbors = args$n_neighbors, nn_method = args$nn_method))
 
+  dist <- with_logger_phase("distances", knn_distances(graphs$nn, emb))
+
   with_logger_phase("write", {
-    dist <- knn_distances(graphs$nn, emb)
-    write_neighbors(out, rownames(emb), dist, graphs$snn)
-    print_message(sprintf("  wrote: %s (%d kNN edges, %d SNN edges)",
-                          out, length(dist@x), length(graphs$snn@x)))
+    write_graph(list(distances = dist, connectivities = as(graphs$snn, "dgCMatrix")), out)
   }, attrs = list(path = out, distances_nnz = length(dist@x),
                   connectivities_nnz = length(graphs$snn@x)))
 }
 
-if (sys.nframe() == 0L) {
-  main()
-}
+main()

@@ -1,15 +1,15 @@
 #!/usr/bin/env Rscript
 
 suppressPackageStartupMessages({
-  library(HDF5Array)
   library(rhdf5)
   library(Seurat)
   library(Matrix)
+  library(data.table)
   library(obkit)
 })
 
-# read_neighbors(): load a CSR neighbors graph from a *_neighbors.h5 file.
-source("src/read_neighbors.R")
+# read_graph(), write_labels()
+source("src/io.R")
 # flavor_algorithm_id(): map a --flavor name to a Seurat FindClusters algorithm id.
 source("src/flavor.R")
 
@@ -25,6 +25,8 @@ args <- cli_schema("src/common/schema/CLUST.json") |>
 # logging
 print_cmdline()
 print_args(args)
+output_file <- args$outputs[["clusters_tsv"]]
+logger_init(dir = dirname(output_file))   # obkit-events.jsonl next to the output: load, cluster, write
 
 
 # Reproducibility
@@ -32,19 +34,14 @@ set.seed(args$random_seed)
 
 # Load neighbors graph into Seurat Object. Cluster on the connectivities graph
 # (UMAP-style affinities); the distances graph is the flat root layout.
-neighbors_mat <- read_neighbors(args$neighbors_h5, group = "connectivities")
+with_logger_phase("load", {
+  neighbors_graph <- as.Graph(read_graph(args$neighbors_h5)$connectivities)
+  so <- CreateSeuratObject(counts = neighbors_graph, assay = "RNA")
+  so@graphs$neighbors <- neighbors_graph
+})
 
-neighbors_graph <- as.Graph(neighbors_mat)
-
-print_message(sprintf("Neighbors graph dimensions: %d x %d", 
+print_message(sprintf("Neighbors graph dimensions: %d x %d",
                       nrow(neighbors_graph), ncol(neighbors_graph)))
-
-so <- CreateSeuratObject(
-  counts = neighbors_graph,
-  assay = "RNA"
-)
-
-so@graphs$neighbors <- neighbors_graph
 
 
 # Map the requested --flavor to a Seurat FindClusters algorithm id (errors if
@@ -53,14 +50,16 @@ algorithm_seurat_id <- flavor_algorithm_id(args$flavor)
 
 
 # Run clustering
-so <- FindClusters(
-  so,
-  algorithm = algorithm_seurat_id,
-  resolution = args$resolution,
-  graph.name = "neighbors",
-  random.seed = args$random_seed,
-  verbose = TRUE
-)
+with_logger_phase("cluster", {
+  so <- FindClusters(
+    so,
+    algorithm = algorithm_seurat_id,
+    resolution = args$resolution,
+    graph.name = "neighbors",
+    random.seed = args$random_seed,
+    verbose = TRUE
+  )
+}, attrs = list(flavor = args$flavor, resolution = args$resolution))
 
 print_message(sprintf("Running clustering .. algorithm: %s ID: %s",
                       args$flavor, algorithm_seurat_id))
@@ -74,16 +73,4 @@ print_message(sprintf("Cluster matrix dimensions: %d x %d",
 
 
 # Save cluster matrix as .tsv
-output_file <- args$outputs[["clusters_tsv"]]
-
-print_message(sprintf("Writing to: %s", output_file))
-
-write.table(
-  m_clusters,
-  file = output_file,
-  sep = "\t",
-  quote = FALSE,
-  row.names = FALSE
-)
-
-print(file.info(output_file)[, c("size", "ctime")])
+with_logger_phase("write", write_labels(m_clusters, output_file))

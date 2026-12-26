@@ -55,7 +55,7 @@ pixi run Rscript knn.R --embedding_tsv <embedding.tsv> --n_neighbors 20 --random
 # --corrected_tsv and --output neighbors_corrected_h5=... for an integrated embedding
 # --random_seed is required by the stage but does not change the graph: FindNeighbors takes no
 # seed and Seurat's annoy index is deterministic (seeds 0 and 1 give identical files at 10k cells)
-# phases (obkit-events.jsonl): load, knn, write
+# phases (obkit-events.jsonl): load, knn, distances, write
 ```
 
 ## Conda environment export
