@@ -15,9 +15,12 @@ source("src/flavor.R")
 
 args <- cli_schema("src/common/schema/CLUST.json") |>
   cli_params(
-    flavor      = cli_param("character", choices = names(FLAVOR_ALGORITHMS)),
-    resolution  = "numeric",
-    random_seed = "integer"
+    flavor        = cli_param("character", choices = names(FLAVOR_ALGORITHMS)),
+    resolution    = "numeric",
+    random_seed   = "integer",
+    # FindClusters' own arguments and defaults; leiden_method is read by flavor leiden only
+    leiden_method = cli_param("character", default = "leidenbase", choices = c("leidenbase", "igraph")),
+    n_iter        = cli_param("integer", default = 10L)
   ) |>
   cli_outputs("clusters_tsv") |>
   cli_parse()
@@ -57,9 +60,12 @@ with_logger_phase("cluster", {
     resolution = args$resolution,
     graph.name = "neighbors",
     random.seed = args$random_seed,
+    leiden_method = args$leiden_method,
+    n.iter = args$n_iter,
     verbose = TRUE
   )
-}, attrs = list(flavor = args$flavor, resolution = args$resolution))
+}, attrs = list(flavor = args$flavor, resolution = args$resolution,
+                leiden_method = args$leiden_method, n_iter = args$n_iter))
 
 print_message(sprintf("Running clustering .. algorithm: %s ID: %s",
                       args$flavor, algorithm_seurat_id))
