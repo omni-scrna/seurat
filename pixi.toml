@@ -12,6 +12,9 @@ export-env = "pixi workspace export conda-environment --name $(basename $(git re
 [dependencies]
 r-base = ">=4.5"
 r-seurat = ">=6"
+# FindClusters(leiden_method = "igraph") needs cells x cells memory with igraph 2.3.0 to 2.3.4 at least:
+# https://github.com/igraph/rigraph/issues/2626 (fixed on main; lift the pin once a release has it)
+r-igraph = "<2.3"
 r-leidenbase = "*"  # Suggests since Seurat 6; FindClusters leiden needs it
 bioconductor-anndatar = "*"
 bioconductor-rhdf5 = "*"

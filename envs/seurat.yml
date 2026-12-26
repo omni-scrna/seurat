@@ -8,6 +8,7 @@ channels:
 dependencies:
 - r-base >=4.5
 - r-seurat >=6
+- r-igraph <2.3
 - r-leidenbase *
 - bioconductor-anndatar *
 - bioconductor-rhdf5 *

@@ -15,10 +15,12 @@ source("src/flavor.R")
 
 args <- cli_schema("src/common/schema/CLUST.json") |>
   cli_params(
-    flavor      = cli_param("character", choices = names(FLAVOR_ALGORITHMS)),
-    resolution  = "numeric",
-    random_seed = "integer",
-    n_iter      = cli_param("integer", default = 10L)   # Seurat's default; igraph's own is 2
+    flavor        = cli_param("character", choices = names(FLAVOR_ALGORITHMS)),
+    resolution    = "numeric",
+    random_seed   = "integer",
+    # FindClusters' own arguments and defaults; leiden_method is read by flavor leiden only
+    leiden_method = cli_param("character", default = "leidenbase", choices = c("leidenbase", "igraph")),
+    n_iter        = cli_param("integer", default = 10L)
   ) |>
   cli_outputs("clusters_tsv") |>
   cli_parse()
@@ -37,10 +39,8 @@ set.seed(args$random_seed)
 # (UMAP-style affinities); the distances graph is the flat root layout.
 with_logger_phase("load", {
   neighbors_graph <- as.Graph(read_graph(args$neighbors_h5)$connectivities)
-  if (args$flavor != "leiden_igraph") {   # which works on the graph itself
-    so <- CreateSeuratObject(counts = neighbors_graph, assay = "RNA")
-    so@graphs$neighbors <- neighbors_graph
-  }
+  so <- CreateSeuratObject(counts = neighbors_graph, assay = "RNA")
+  so@graphs$neighbors <- neighbors_graph
 })
 
 print_message(sprintf("Neighbors graph dimensions: %d x %d",
@@ -54,27 +54,25 @@ algorithm_seurat_id <- flavor_algorithm_id(args$flavor)
 
 # Run clustering
 with_logger_phase("cluster", {
-  clusters <- if (args$flavor == "leiden_igraph") {
-    leiden_igraph(neighbors_graph, args$resolution, args$random_seed, args$n_iter)
-  } else {
-    FindClusters(
-      so,
-      algorithm = algorithm_seurat_id,
-      resolution = args$resolution,
-      graph.name = "neighbors",
-      random.seed = args$random_seed,
-      n.iter = args$n_iter,
-      verbose = TRUE
-    )$seurat_clusters
-  }
-}, attrs = list(flavor = args$flavor, resolution = args$resolution, n_iter = args$n_iter))
+  so <- FindClusters(
+    so,
+    algorithm = algorithm_seurat_id,
+    resolution = args$resolution,
+    graph.name = "neighbors",
+    random.seed = args$random_seed,
+    leiden_method = args$leiden_method,
+    n.iter = args$n_iter,
+    verbose = TRUE
+  )
+}, attrs = list(flavor = args$flavor, resolution = args$resolution,
+                leiden_method = args$leiden_method, n_iter = args$n_iter))
 
 print_message(sprintf("Running clustering .. algorithm: %s ID: %s",
                       args$flavor, algorithm_seurat_id))
 
 # Extract clusters matrix
-m_clusters <- data.frame(cell_id = colnames(neighbors_graph),
-                         cluster = as.character(clusters))
+m_clusters <- data.frame(cell_id = colnames(so),
+                         cluster = as.character(so$seurat_clusters))
 
 print_message(sprintf("Cluster matrix dimensions: %d x %d",
                       nrow(m_clusters), ncol(m_clusters)))
