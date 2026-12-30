@@ -26,14 +26,14 @@ pixi run Rscript select.R \
   --filtered_cellids <cellids.txt.gz> \
   --filtered_featureids <featureids.txt.gz> \
   --properties_info <properties.yaml> \
-  --selection_type <seurat_vst|seurat_vst_batch|mixhvg> \
+  --flavor <seurat_vst|seurat_vst_batch|mixhvg> \
   --number_selected <int> \
   --output normalized_selected_h5=<path.h5>
 ```
 
 The batch column comes from `batch_var` in `properties_info`.
 
-**Selection types:**
+**Flavors:**
 
 - `seurat_vst` — VST on all cells jointly (`FindVariableFeatures`)
 - `seurat_vst_batch` — VST run per batch, features aggregated with `SelectIntegrationFeatures`

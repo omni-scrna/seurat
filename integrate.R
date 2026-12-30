@@ -18,7 +18,7 @@ suppressPackageStartupMessages({
 
 args <- cli_schema("src/common/schema/INTG8.json") |>
   cli_params(
-    method   = cli_param("character", choices = c("rpca")),  # fastmnn: see the commented block in main()
+    flavor   = cli_param("character", choices = c("rpca")),  # fastmnn: see the commented block in main()
     k_anchor = "integer"
   ) |>
   cli_outputs("corrected_tsv") |>
@@ -31,7 +31,7 @@ print_args(args)
 # from properties input, get batch variable
 props <- yaml::read_yaml(args$properties_info)
 if (is.null(props$batch_var) || props$batch_var == "") {
-  stop("batch_var is required in properties_info for selection_type 'seurat_vst_batch'")
+  stop("batch_var is required in properties_info for integration")
 }
 args$batch_variable <- props$batch_var
 
@@ -126,7 +126,7 @@ main <- function() {
     )
     reduction_name <- "integrated.rpca"
   #  skipping because object 'FastMNNIntegration' not found
-  #} else if (args$method == "fastmnn") { 
+  #} else if (args$flavor == "fastmnn") { 
   #  message("  Integrating layers using FastMNN")
   #  obj <- IntegrateLayers(
   #    object        = obj,

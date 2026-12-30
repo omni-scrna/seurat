@@ -3,11 +3,12 @@
 # multilevel refinement, 3 = SLM, 4 = Leiden). Seurat only takes these integers
 # (plus "louvain"/"leiden" aliases), so the readable names are ours; the ids are
 # Seurat's fixed public enum. --flavor is required: a missing/unknown value errors.
+# "louvain" and "leiden" match the flavor names of the other clustering modules.
 FLAVOR_ALGORITHMS <- c(
-  louvain_original              = 1L,
-  louvain_multilevel_refinement = 2L,
-  slm                           = 3L,
-  leiden                        = 4L
+  louvain         = 1L,
+  louvain_refined = 2L,
+  slm             = 3L,
+  leiden          = 4L
 )
 
 flavor_algorithm_id <- function(flavor) {
